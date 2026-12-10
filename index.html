@@ -1208,6 +1208,10 @@
                 </label>
             </div>
 
+            <button type="button" class="btn-secondary" style="width:100%;" onclick="downloadPwaIcon()">
+                Scarica icona PNG (512×512) per PWA
+            </button>
+
             <div class="divider"></div>
 
             <div id="reset-confirm" class="inline-confirm">
@@ -2510,6 +2514,36 @@
            ========================================================= */
         let deferredInstallPrompt = null;
 
+        function downloadPwaIcon() {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#0b0f17';
+            ctx.fillRect(0, 0, 512, 512);
+            ctx.fillStyle = '#161d2b';
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = 16;
+            ctx.beginPath();
+            ctx.roundRect(40, 40, 432, 432, 88);
+            ctx.fill();
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '800 176px sans-serif';
+            ctx.fillText('90', 256, 214);
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '700 80px sans-serif';
+            ctx.fillText('/ 180', 256, 360);
+
+            const a = document.createElement('a');
+            a.href = c.toDataURL('image/png');
+            a.download = 'icon-512.png';
+            a.click();
+            showToast('icon-512.png scaricata!');
+        }
+
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             deferredInstallPrompt = e;
@@ -2517,16 +2551,24 @@
             if (btn) btn.style.display = 'inline-flex';
         });
 
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const btn = document.getElementById('install-app-btn');
+            if (btn) btn.style.display = 'none';
+            showToast('App installata!');
+        });
+
         async function promptInstallApp() {
             if (!deferredInstallPrompt) return;
             deferredInstallPrompt.prompt();
-            await deferredInstallPrompt.userChoice;
+            try {
+                await deferredInstallPrompt.userChoice;
+            } catch (_) { /* ignore */ }
             deferredInstallPrompt = null;
             const btn = document.getElementById('install-app-btn');
             if (btn) btn.style.display = 'none';
         }
 
-        // Imposta sempre il calendario e lo slider sul mese/giorno reale corrente
         function resetCalendarToCurrentMonth() {
             const now = new Date();
             controlOffset = 0;
@@ -2538,28 +2580,26 @@
 
         window.addEventListener('resize', () => renderChart());
 
-        // Se l'app viene riaperta in un giorno/mese nuovo dalla Home, aggiorna al mese corrente
-        let lastOpenedDate = getTodayISO();
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
-                const nowIso = getTodayISO();
-                if (nowIso !== lastOpenedDate) {
-                    lastOpenedDate = nowIso;
-                    resetCalendarToCurrentMonth();
-                    renderAll();
-                }
+                resetCalendarToCurrentMonth();
+                renderAll();
             }
         });
 
         window.onload = function () {
+            if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+
             loadLocal();
             resetCalendarToCurrentMonth();
+            applyTranslations();
 
             const today = getTodayISO();
             document.getElementById('trip-start').value = today;
-            document.getElementById('trip-end').value = addDays(today, 13);
+            document.getElementById('trip-end').value = today;
 
-            applyTranslations();
             renderAll();
 
             const canvas = document.getElementById('schengen-canvas');
@@ -2568,7 +2608,7 @@
             window.addEventListener('mouseup', () => { isScrubbing = false; });
             canvas.addEventListener('touchstart', (e) => { isScrubbing = true; scrubChart(e); }, { passive: true });
             canvas.addEventListener('touchmove', (e) => { if (isScrubbing) scrubChart(e); }, { passive: true });
-            window.addEventListener('touchend', () => { isScrubbing = false; });
+            canvas.addEventListener('touchend', () => { isScrubbing = false; });
 
             if (cloud.token && cloud.gistId) {
                 pullGist(true);
