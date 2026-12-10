@@ -3,10 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Schengen 90/180">
+    <meta name="application-name" content="Schengen 90/180">
     <meta name="theme-color" content="#0b0f17">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230b0f17'/%3E%3Crect x='10' y='10' width='108' height='108' rx='22' fill='%23161d2b' stroke='%236366f1' stroke-width='4'/%3E%3Ctext x='64' y='68' text-anchor='middle' font-family='sans-serif' font-size='44' font-weight='800' fill='%23f8fafc'%3E90%3C/text%3E%3Ctext x='64' y='98' text-anchor='middle' font-family='sans-serif' font-size='20' font-weight='700' fill='%2338bdf8'%3E/ 180%3C/text%3E%3C/svg%3E">
     <title>Schengen 90/180</title>
     <style>
         /* =========================================================
@@ -605,6 +608,12 @@
             gap: 8px;
         }
 
+        .cal-nav-center {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
         .cal-month-label {
             font-size: 15px;
             font-weight: 800;
@@ -971,6 +980,7 @@
         <header class="top-header">
             <h1 class="brand-title">Schengen 90/180</h1>
             <div class="header-actions">
+                <button type="button" class="mini-btn" id="install-app-btn" style="display:none;" onclick="promptInstallApp()">+ App</button>
                 <div class="lang-switch" role="group" aria-label="Language">
                     <button type="button" id="lang-it" onclick="setLanguage('it')">IT</button>
                     <button type="button" id="lang-ua" onclick="setLanguage('ua')">UA</button>
@@ -1025,7 +1035,7 @@
                         <span id="stat-rem" class="stat-val tabular text-pos">90 gg</span>
                     </div>
                     <div class="stat-box">
-                        <span id="t-stat-ro" class="stat-label">Romania (RO)</span>
+                        <span id="t-stat-ro" class="stat-label">RO / Extra</span>
                         <span id="stat-ro" class="stat-val tabular">180 gg</span>
                     </div>
                     <div class="stat-box">
@@ -1036,7 +1046,7 @@
 
                 <div class="rule-pill">
                     <span>🛡️</span>
-                    <span id="t-rule-short">Con la Protezione Temporanea in Romania, i giorni in Romania non consumano il limite di 90/180 in Italia.</span>
+                    <span id="t-rule-short">Con Protezione Temporanea in Romania, i giorni in RO o extra-Schengen (es. Ucraina) fermano il contatore. Tutti gli altri Paesi Schengen (IT, FR, ES...) consumano i 90/180.</span>
                 </div>
             </section>
 
@@ -1067,7 +1077,7 @@
             <!-- 4. QUICK ADD TRIP CARD -->
             <section class="glass-card add-card">
                 <div class="card-header">
-                    <div id="t-add-title" class="card-title">Aggiungi Soggiorno in Italia</div>
+                    <div id="t-add-title" class="card-title">Aggiungi Soggiorno Schengen</div>
                     <span id="add-preview" class="card-sub tabular"></span>
                 </div>
                 <form id="trip-form" onsubmit="handleAddTrip(event)" style="display:flex; flex-direction:column; gap:10px;">
@@ -1082,7 +1092,7 @@
                         </div>
                     </div>
                     <div class="add-bottom-row">
-                        <input type="text" id="trip-note" class="text-input" placeholder="Nota (es. Natale in Italia)" autocomplete="off">
+                        <input type="text" id="trip-note" class="text-input" placeholder="Nota (es. Italia, Francia, Spagna...)" autocomplete="off">
                         <button type="submit" id="t-add-btn" class="btn-primary">+ Aggiungi</button>
                     </div>
                 </form>
@@ -1092,7 +1102,10 @@
             <section class="glass-card cal-card">
                 <div class="cal-nav">
                     <button type="button" class="step-btn" onclick="shiftMonth(-1)" aria-label="Mese precedente">‹</button>
-                    <div id="cal-month-label" class="cal-month-label">Dicembre 2026</div>
+                    <div class="cal-nav-center">
+                        <div id="cal-month-label" class="cal-month-label"></div>
+                        <button type="button" class="mini-btn" id="cal-today-btn" onclick="jumpToToday()">Oggi</button>
+                    </div>
                     <button type="button" class="step-btn" onclick="shiftMonth(1)" aria-label="Mese successivo">›</button>
                 </div>
 
@@ -1100,7 +1113,7 @@
                 <div id="cal-grid" class="cal-grid"></div>
 
                 <div class="cal-legend">
-                    <span class="leg-item"><span class="leg-dot" style="background:var(--indigo-solid);"></span> <span id="t-leg-it">Italia (tocca per cambiare)</span></span>
+                    <span class="leg-item"><span class="leg-dot" style="background:var(--indigo-solid);"></span> <span id="t-leg-it">In Schengen (tocca per cambiare)</span></span>
                     <span class="leg-item"><span class="leg-dot" style="background:rgba(16,185,129,0.35);"></span> <span id="t-leg-win">Finestra 180 gg</span></span>
                     <span class="leg-item"><span class="leg-dot" style="background:var(--rose);"></span> <span id="t-leg-over">Sfora &gt;90</span></span>
                 </div>
@@ -1109,7 +1122,7 @@
             <!-- 6. TRIPS LIST -->
             <section class="trips-section">
                 <div class="section-head">
-                    <h2 id="t-trips-title" class="card-title">Soggiorni in Italia</h2>
+                    <h2 id="t-trips-title" class="card-title">Soggiorni in Area Schengen</h2>
                     <span id="trips-count" class="card-sub">0 soggiorni</span>
                 </div>
                 <div id="trips-list" class="trips-list"></div>
@@ -1252,30 +1265,30 @@
                 limitLbl: 'Limite 90 gg',
                 statRem: 'Rimanenti',
                 statOver: 'Sforamento',
-                statRo: 'Romania (RO)',
+                statRo: 'RO / Extra',
                 statMax: 'Max di fila ora',
                 dayShort: 'gg',
                 statusOk: 'In regola',
                 statusWarn: 'Attenzione',
                 statusOver: 'Sforamento!',
-                ruleShort: 'Con la Protezione Temporanea in Romania, i giorni in Romania non consumano il limite di 90/180 in Italia.',
+                ruleShort: 'Con Protezione Temporanea in Romania, i giorni in RO o extra-Schengen (es. Ucraina) fermano il contatore. Tutti gli altri Paesi Schengen (IT, FR, ES...) consumano i 90/180.',
                 chartTitle: 'Finestra Mobile 180 Giorni',
                 chartSub: 'Scorri lo slider o tocca il grafico',
-                addTitle: 'Aggiungi Soggiorno in Italia',
+                addTitle: 'Aggiungi Soggiorno Schengen',
                 from: 'Dal (entrata)',
                 to: 'Al (uscita)',
-                notePh: 'Nota (es. Natale in Italia)',
+                notePh: 'Nota (es. Italia, Francia, Spagna...)',
                 addBtn: '+ Aggiungi',
-                legIt: 'Italia (tocca per cambiare)',
+                legIt: 'In Schengen (tocca per cambiare)',
                 legWin: 'Finestra 180 gg',
                 legOver: 'Sfora >90',
-                tripsTitle: 'Soggiorni in Italia',
+                tripsTitle: 'Soggiorni in Area Schengen',
                 tripSingle: 'soggiorno',
                 tripPlural: 'soggiorni',
                 emptyTrips: 'Nessun soggiorno registrato. Aggiungine uno qui sopra o tocca i giorni sul calendario.',
                 weekdays: ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'],
                 windowRange: (s, e) => `Finestra 180 gg: ${s} → ${e}`,
-                stayDefault: 'Soggiorno in Italia',
+                stayDefault: 'Soggiorno Schengen',
                 setTitle: 'Impostazioni & Backup',
                 resetAsk: 'Eliminare tutti i soggiorni registrati?',
                 resetBtn: 'Elimina tutti i soggiorni',
@@ -1294,30 +1307,30 @@
                 limitLbl: 'Ліміт 90 дн.',
                 statRem: 'Залишилось',
                 statOver: 'Перевищення',
-                statRo: 'Румунія (RO)',
+                statRo: 'RO / Поза',
                 statMax: 'Макс. поспіль',
                 dayShort: 'дн',
                 statusOk: 'У нормі',
                 statusWarn: 'Увага',
                 statusOver: 'Ліміт перевищено!',
-                ruleShort: 'З тимчасовим захистом у Румунії дні в Румунії не витрачають ліміт 90/180 в Італії.',
+                ruleShort: 'З тимчасовим захистом у Румунії дні в RO або поза Шенгеном (напр. Україна) зупиняють лічильник. Інші країни Шенгену (IT, FR, ES...) витрачають 90/180.',
                 chartTitle: 'Ковзне вікно 180 днів',
                 chartSub: 'Рухайте повзунок або торкніться графіка',
-                addTitle: 'Додати поїздку в Італію',
+                addTitle: 'Додати поїздку в Шенген',
                 from: 'З (вʼїзд)',
                 to: 'По (виїзд)',
-                notePh: 'Нотатка (напр. Різдво в Італії)',
+                notePh: 'Нотатка (напр. Італія, Франція...)',
                 addBtn: '+ Додати',
-                legIt: 'Італія (натисніть для зміни)',
+                legIt: 'У Шенгені (натисніть для зміни)',
                 legWin: 'Вікно 180 дн.',
                 legOver: 'Понад 90',
-                tripsTitle: 'Поїздки в Італію',
+                tripsTitle: 'Поїздки в зону Шенген',
                 tripSingle: 'поїздка',
                 tripPlural: 'поїздок',
                 emptyTrips: 'Поїздок ще немає. Додайте вище або натисніть дні в календарі.',
                 weekdays: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
                 windowRange: (s, e) => `Вікно 180 дн.: ${s} → ${e}`,
-                stayDefault: 'Поїздка в Італію',
+                stayDefault: 'Поїздка в Шенген',
                 setTitle: 'Налаштування та копія',
                 resetAsk: 'Видалити всі збережені поїздки?',
                 resetBtn: 'Видалити всі поїздки',
@@ -1336,30 +1349,30 @@
                 limitLbl: '90-day limit',
                 statRem: 'Remaining',
                 statOver: 'Over limit',
-                statRo: 'Romania (RO)',
+                statRo: 'RO / Outside',
                 statMax: 'Max streak now',
                 dayShort: 'd',
                 statusOk: 'Safe',
                 statusWarn: 'Caution',
                 statusOver: 'Over Limit!',
-                ruleShort: 'With Temporary Protection in Romania, days spent in Romania pause the 90/180 counter in Italy.',
+                ruleShort: 'With Temporary Protection in Romania, days in RO or outside Schengen (e.g. Ukraine) pause the counter. All other Schengen countries (IT, FR, ES...) count toward 90/180.',
                 chartTitle: 'Rolling 180-Day Window',
                 chartSub: 'Drag the slider or tap the chart',
-                addTitle: 'Add Stay in Italy',
+                addTitle: 'Add Schengen Stay',
                 from: 'From (entry)',
                 to: 'To (exit)',
-                notePh: 'Note (e.g. Christmas in Italy)',
+                notePh: 'Note (e.g. Italy, France, Spain...)',
                 addBtn: '+ Add',
-                legIt: 'Italy (tap to toggle)',
+                legIt: 'In Schengen (tap to toggle)',
                 legWin: '180d Window',
                 legOver: 'Over 90',
-                tripsTitle: 'Stays in Italy',
+                tripsTitle: 'Stays in Schengen Area',
                 tripSingle: 'stay',
                 tripPlural: 'stays',
                 emptyTrips: 'No stays recorded yet. Add one above or tap days on the calendar.',
                 weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
                 windowRange: (s, e) => `180d Window: ${s} → ${e}`,
-                stayDefault: 'Stay in Italy',
+                stayDefault: 'Schengen Stay',
                 setTitle: 'Settings & Backup',
                 resetAsk: 'Delete all recorded stays?',
                 resetBtn: 'Delete all stays',
@@ -1560,6 +1573,7 @@
             document.getElementById('t-chart-title').textContent = t.chartTitle;
             document.getElementById('t-chart-sub').textContent = t.chartSub;
             document.getElementById('btn-back-today').textContent = t.today;
+            document.getElementById('cal-today-btn').textContent = t.today;
             document.getElementById('t-add-title').textContent = t.addTitle;
             document.getElementById('t-from').textContent = t.from;
             document.getElementById('t-to').textContent = t.to;
@@ -2490,12 +2504,130 @@
         }
 
         /* =========================================================
-           11. INIT & LISTENERS
+           11. WEB APP MANIFEST (PWA) & INIT
            ========================================================= */
+        let deferredInstallPrompt = null;
+
+        // Genera dinamicamente icona PNG e Web App Manifest per "Aggiungi a schermata Home / Le mie app"
+        function setupWebAppManifest() {
+            try {
+                const size = 512;
+                const c = document.createElement('canvas');
+                c.width = size;
+                c.height = size;
+                const ctx = c.getContext('2d');
+
+                // Sfondo scuro con gradiente
+                const bg = ctx.createLinearGradient(0, 0, size, size);
+                bg.addColorStop(0, '#0b0f17');
+                bg.addColorStop(1, '#1e293b');
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, size, size);
+
+                // Cornice interna indigo
+                ctx.strokeStyle = '#6366f1';
+                ctx.lineWidth = 18;
+                ctx.beginPath();
+                ctx.roundRect(36, 36, size - 72, size - 72, 84);
+                ctx.stroke();
+
+                // Testo 90 / 180
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '800 180px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+                ctx.fillText('90', size / 2, size * 0.43);
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = '700 84px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+                ctx.fillText('/ 180', size / 2, size * 0.72);
+
+                c.toBlob((iconBlob) => {
+                    if (!iconBlob) return;
+                    const iconUrl = URL.createObjectURL(iconBlob);
+
+                    // Apple Touch Icon per iOS
+                    let appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+                    if (!appleIcon) {
+                        appleIcon = document.createElement('link');
+                        appleIcon.rel = 'apple-touch-icon';
+                        document.head.appendChild(appleIcon);
+                    }
+                    appleIcon.href = iconUrl;
+
+                    // Web App Manifest dinamico per Android / Desktop
+                    const manifest = {
+                        name: 'Schengen 90/180',
+                        short_name: 'Schengen',
+                        start_url: window.location.href,
+                        display: 'standalone',
+                        orientation: 'portrait',
+                        background_color: '#0b0f17',
+                        theme_color: '#0b0f17',
+                        icons: [
+                            { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                        ]
+                    };
+                    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                    const manifestUrl = URL.createObjectURL(manifestBlob);
+
+                    let manifestLink = document.querySelector('link[rel="manifest"]');
+                    if (!manifestLink) {
+                        manifestLink = document.createElement('link');
+                        manifestLink.rel = 'manifest';
+                        document.head.appendChild(manifestLink);
+                    }
+                    manifestLink.href = manifestUrl;
+                }, 'image/png');
+            } catch (_) { /* fallback ai meta tag */ }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('install-app-btn');
+            if (btn) btn.style.display = 'inline-flex';
+        });
+
+        async function promptInstallApp() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            const btn = document.getElementById('install-app-btn');
+            if (btn) btn.style.display = 'none';
+        }
+
+        // Imposta sempre il calendario e lo slider sul mese/giorno reale corrente
+        function resetCalendarToCurrentMonth() {
+            const now = new Date();
+            controlOffset = 0;
+            viewYear = now.getFullYear();
+            viewMonth = now.getMonth();
+            const slider = document.getElementById('date-slider');
+            if (slider) slider.value = 0;
+        }
+
         window.addEventListener('resize', () => renderChart());
 
+        // Se l'app viene riaperta in un giorno/mese nuovo dalla Home, aggiorna al mese corrente
+        let lastOpenedDate = getTodayISO();
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                const nowIso = getTodayISO();
+                if (nowIso !== lastOpenedDate) {
+                    lastOpenedDate = nowIso;
+                    resetCalendarToCurrentMonth();
+                    renderAll();
+                }
+            }
+        });
+
         window.onload = function () {
+            setupWebAppManifest();
             loadLocal();
+            resetCalendarToCurrentMonth();
+
             const today = getTodayISO();
             document.getElementById('trip-start').value = today;
             document.getElementById('trip-end').value = addDays(today, 13);
