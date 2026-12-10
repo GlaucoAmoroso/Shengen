@@ -9,7 +9,9 @@
     <meta name="apple-mobile-web-app-title" content="Schengen 90/180">
     <meta name="application-name" content="Schengen 90/180">
     <meta name="theme-color" content="#0b0f17">
+    <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230b0f17'/%3E%3Crect x='10' y='10' width='108' height='108' rx='22' fill='%23161d2b' stroke='%236366f1' stroke-width='4'/%3E%3Ctext x='64' y='68' text-anchor='middle' font-family='sans-serif' font-size='44' font-weight='800' fill='%23f8fafc'%3E90%3C/text%3E%3Ctext x='64' y='98' text-anchor='middle' font-family='sans-serif' font-size='20' font-weight='700' fill='%2338bdf8'%3E/ 180%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230b0f17'/%3E%3Crect x='10' y='10' width='108' height='108' rx='22' fill='%23161d2b' stroke='%236366f1' stroke-width='4'/%3E%3Ctext x='64' y='68' text-anchor='middle' font-family='sans-serif' font-size='44' font-weight='800' fill='%23f8fafc'%3E90%3C/text%3E%3Ctext x='64' y='98' text-anchor='middle' font-family='sans-serif' font-size='20' font-weight='700' fill='%2338bdf8'%3E/ 180%3C/text%3E%3C/svg%3E">
     <title>Schengen 90/180</title>
     <style>
         /* =========================================================
@@ -2504,93 +2506,9 @@
         }
 
         /* =========================================================
-           11. WEB APP MANIFEST (PWA) & INIT
+           11. WEB APP INSTALL & INIT
            ========================================================= */
         let deferredInstallPrompt = null;
-
-        // Disegna l'icona PNG della Web App in formato data:image/png (compatibile con Android/iOS)
-        function createAppIconDataUrl(size) {
-            const c = document.createElement('canvas');
-            c.width = size;
-            c.height = size;
-            const ctx = c.getContext('2d');
-
-            const bg = ctx.createLinearGradient(0, 0, size, size);
-            bg.addColorStop(0, '#0b0f17');
-            bg.addColorStop(1, '#1e293b');
-            ctx.fillStyle = bg;
-            ctx.fillRect(0, 0, size, size);
-
-            // Cornice interna indigo con fallback per browser senza roundRect
-            const pad = Math.round(size * 0.07);
-            const r = Math.round(size * 0.16);
-            ctx.strokeStyle = '#6366f1';
-            ctx.lineWidth = Math.max(4, Math.round(size * 0.035));
-            ctx.beginPath();
-            if (typeof ctx.roundRect === 'function') {
-                ctx.roundRect(pad, pad, size - pad * 2, size - pad * 2, r);
-            } else {
-                ctx.rect(pad, pad, size - pad * 2, size - pad * 2);
-            }
-            ctx.stroke();
-
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#f8fafc';
-            ctx.font = `800 ${Math.round(size * 0.35)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-            ctx.fillText('90', size / 2, size * 0.43);
-
-            ctx.fillStyle = '#38bdf8';
-            ctx.font = `700 ${Math.round(size * 0.165)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-            ctx.fillText('/ 180', size / 2, size * 0.72);
-
-            return c.toDataURL('image/png');
-        }
-
-        // Inietta subito il Web App Manifest usando data: URI (senza blob: che Android rifiuta)
-        function setupWebAppManifest() {
-            try {
-                const icon192 = createAppIconDataUrl(192);
-                const icon512 = createAppIconDataUrl(512);
-
-                let appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
-                if (!appleIcon) {
-                    appleIcon = document.createElement('link');
-                    appleIcon.rel = 'apple-touch-icon';
-                    document.head.appendChild(appleIcon);
-                }
-                appleIcon.href = icon512;
-
-                const baseUrl = window.location.origin + window.location.pathname;
-                const manifest = {
-                    id: baseUrl,
-                    name: 'Schengen 90/180',
-                    short_name: 'Schengen',
-                    start_url: baseUrl,
-                    scope: baseUrl.replace(/[^/]*$/, ''),
-                    display: 'standalone',
-                    orientation: 'portrait',
-                    background_color: '#0b0f17',
-                    theme_color: '#0b0f17',
-                    icons: [
-                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-                    ]
-                };
-
-                const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-                let manifestLink = document.querySelector('link[rel="manifest"]');
-                if (!manifestLink) {
-                    manifestLink = document.createElement('link');
-                    manifestLink.rel = 'manifest';
-                    document.head.appendChild(manifestLink);
-                }
-                manifestLink.href = manifestUrl;
-            } catch (_) { /* fallback ai meta tag */ }
-        }
-
-        // Eseguito subito durante il caricamento affinché Chrome su Android rilevi il manifest
-        setupWebAppManifest();
 
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
