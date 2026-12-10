@@ -2508,79 +2508,89 @@
            ========================================================= */
         let deferredInstallPrompt = null;
 
-        // Genera dinamicamente icona PNG e Web App Manifest per "Aggiungi a schermata Home / Le mie app"
+        // Disegna l'icona PNG della Web App in formato data:image/png (compatibile con Android/iOS)
+        function createAppIconDataUrl(size) {
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size;
+            const ctx = c.getContext('2d');
+
+            const bg = ctx.createLinearGradient(0, 0, size, size);
+            bg.addColorStop(0, '#0b0f17');
+            bg.addColorStop(1, '#1e293b');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, size, size);
+
+            // Cornice interna indigo con fallback per browser senza roundRect
+            const pad = Math.round(size * 0.07);
+            const r = Math.round(size * 0.16);
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = Math.max(4, Math.round(size * 0.035));
+            ctx.beginPath();
+            if (typeof ctx.roundRect === 'function') {
+                ctx.roundRect(pad, pad, size - pad * 2, size - pad * 2, r);
+            } else {
+                ctx.rect(pad, pad, size - pad * 2, size - pad * 2);
+            }
+            ctx.stroke();
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = `800 ${Math.round(size * 0.35)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+            ctx.fillText('90', size / 2, size * 0.43);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = `700 ${Math.round(size * 0.165)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+            ctx.fillText('/ 180', size / 2, size * 0.72);
+
+            return c.toDataURL('image/png');
+        }
+
+        // Inietta subito il Web App Manifest usando data: URI (senza blob: che Android rifiuta)
         function setupWebAppManifest() {
             try {
-                const size = 512;
-                const c = document.createElement('canvas');
-                c.width = size;
-                c.height = size;
-                const ctx = c.getContext('2d');
+                const icon192 = createAppIconDataUrl(192);
+                const icon512 = createAppIconDataUrl(512);
 
-                // Sfondo scuro con gradiente
-                const bg = ctx.createLinearGradient(0, 0, size, size);
-                bg.addColorStop(0, '#0b0f17');
-                bg.addColorStop(1, '#1e293b');
-                ctx.fillStyle = bg;
-                ctx.fillRect(0, 0, size, size);
+                let appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+                if (!appleIcon) {
+                    appleIcon = document.createElement('link');
+                    appleIcon.rel = 'apple-touch-icon';
+                    document.head.appendChild(appleIcon);
+                }
+                appleIcon.href = icon512;
 
-                // Cornice interna indigo
-                ctx.strokeStyle = '#6366f1';
-                ctx.lineWidth = 18;
-                ctx.beginPath();
-                ctx.roundRect(36, 36, size - 72, size - 72, 84);
-                ctx.stroke();
+                const baseUrl = window.location.origin + window.location.pathname;
+                const manifest = {
+                    id: baseUrl,
+                    name: 'Schengen 90/180',
+                    short_name: 'Schengen',
+                    start_url: baseUrl,
+                    scope: baseUrl.replace(/[^/]*$/, ''),
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    background_color: '#0b0f17',
+                    theme_color: '#0b0f17',
+                    icons: [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
 
-                // Testo 90 / 180
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillStyle = '#f8fafc';
-                ctx.font = '800 180px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-                ctx.fillText('90', size / 2, size * 0.43);
-
-                ctx.fillStyle = '#38bdf8';
-                ctx.font = '700 84px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-                ctx.fillText('/ 180', size / 2, size * 0.72);
-
-                c.toBlob((iconBlob) => {
-                    if (!iconBlob) return;
-                    const iconUrl = URL.createObjectURL(iconBlob);
-
-                    // Apple Touch Icon per iOS
-                    let appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
-                    if (!appleIcon) {
-                        appleIcon = document.createElement('link');
-                        appleIcon.rel = 'apple-touch-icon';
-                        document.head.appendChild(appleIcon);
-                    }
-                    appleIcon.href = iconUrl;
-
-                    // Web App Manifest dinamico per Android / Desktop
-                    const manifest = {
-                        name: 'Schengen 90/180',
-                        short_name: 'Schengen',
-                        start_url: window.location.href,
-                        display: 'standalone',
-                        orientation: 'portrait',
-                        background_color: '#0b0f17',
-                        theme_color: '#0b0f17',
-                        icons: [
-                            { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-                        ]
-                    };
-                    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-                    const manifestUrl = URL.createObjectURL(manifestBlob);
-
-                    let manifestLink = document.querySelector('link[rel="manifest"]');
-                    if (!manifestLink) {
-                        manifestLink = document.createElement('link');
-                        manifestLink.rel = 'manifest';
-                        document.head.appendChild(manifestLink);
-                    }
-                    manifestLink.href = manifestUrl;
-                }, 'image/png');
+                const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+                let manifestLink = document.querySelector('link[rel="manifest"]');
+                if (!manifestLink) {
+                    manifestLink = document.createElement('link');
+                    manifestLink.rel = 'manifest';
+                    document.head.appendChild(manifestLink);
+                }
+                manifestLink.href = manifestUrl;
             } catch (_) { /* fallback ai meta tag */ }
         }
+
+        // Eseguito subito durante il caricamento affinché Chrome su Android rilevi il manifest
+        setupWebAppManifest();
 
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
@@ -2624,7 +2634,6 @@
         });
 
         window.onload = function () {
-            setupWebAppManifest();
             loadLocal();
             resetCalendarToCurrentMonth();
 
